@@ -255,4 +255,17 @@ class NotaAvulsaTest extends TestCase
         $this->assertSame('133245485114', $cli->fresh()->inscricao_estadual);
         $this->assertDatabaseHas('audit_events', ['acao' => 'cliente_alterado', 'ator_tipo' => 'sistema']);
     }
+
+    /** 01/12/2026: cidade "Bahia" (nome do estado) era salva e a tela voltava com o mesmo aviso, parecendo que o botão não fazia nada. */
+    public function test_dados_da_nota_recusam_cidade_fora_da_tabela_do_ibge(): void
+    {
+        $rec = $this->usuario(Papel::Recepcao, $this->u);
+        $cli = Cliente::create(['nome' => 'JB Rodas', 'telefone' => '77991234567']);
+        $campos = ['documento' => '69319961000160', 'cep' => '47862130', 'logradouro' => 'Rua A', 'numero' => '1', 'bairro' => 'Centro', 'uf' => 'BA'];
+        $this->entrarComo($rec)->from('/notas-avulsas/nova')->put(route('clientes.dados-nota', $cli), $campos + ['cidade' => 'Bahia'])
+            ->assertSessionHasErrors(['cidade' => 'Não encontrei a cidade "Bahia" em BA. Escreva o nome da cidade (por exemplo, Luís Eduardo Magalhães), não o do estado.']);
+        $this->assertNull($cli->fresh()->documento);
+        $this->entrarComo($rec)->from('/notas-avulsas/nova')->put(route('clientes.dados-nota', $cli), $campos + ['cidade' => 'Luís Eduardo Magalhães'])->assertSessionHasNoErrors();
+        $this->assertNull(NfeSefaz::faltaNoCliente($cli->fresh()));
+    }
 }

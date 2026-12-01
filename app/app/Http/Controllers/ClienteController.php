@@ -126,6 +126,11 @@ class ClienteController extends Controller
             + $exigir(array_intersect_key(Endereco::regras(), array_flip(['cep', 'logradouro', 'bairro', 'cidade', 'uf']))) + Endereco::regras(),
             ['documento.regex' => 'CPF (11 dígitos) ou CNPJ (14 dígitos).', 'inscricao_estadual.regex' => 'Inscrição estadual: só números (2 a 14).'] + Endereco::MENSAGENS,
             ['documento' => 'CPF ou CNPJ', 'inscricao_estadual' => 'inscrição estadual'] + Endereco::atributos());
+        // A NF-e exige o município na tabela do IBGE; salvar outro nome deixava o mesmo aviso na tela (01/12/2026, cidade "Bahia").
+        if (strtoupper($dados['uf']) !== 'DF' && ! \App\Support\Municipios::codigo($dados['uf'], $dados['cidade'])) {
+            throw ValidationException::withMessages(['cidade' => 'Não encontrei a cidade "'.$dados['cidade'].'" em '.strtoupper($dados['uf'])
+                .'. Escreva o nome da cidade (por exemplo, Luís Eduardo Magalhães), não o do estado.']);
+        }
         DB::transaction(function () use ($cliente, $dados) {
             $antes = $cliente->only(Endereco::CAMPOS);
             $cliente->documento = $dados['documento'];
