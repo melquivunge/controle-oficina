@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/confirmar-senha', [AutenticacaoController::class, 'confirmarSenha'])->middleware('throttle:login');
 
         Route::get('/', PainelController::class)->name('painel');
+        Route::get('/cep/{cep}', \App\Http\Controllers\CepController::class)->where('cep', '\d{8}')->middleware('throttle:30,1')->name('cep');
         Route::get('/painel/exportar', [PainelController::class, 'exportar'])->middleware('can:ver_auditoria')->name('painel.exportar');
         Route::put('/painel/modo', [PainelController::class, 'modo'])->middleware(['can:ver_auditoria', 'throttle:30,1'])->name('painel.modo');
         Route::get('/conta', [ContaController::class, 'show'])->name('conta');

@@ -400,3 +400,26 @@ document.querySelectorAll('[data-grafico]').forEach((cartao) => {
     }
     desenhar();
 });
+
+// CEP preenche cidade e UF (e rua/bairro vazios) pelo servidor (01/12/2026): evita cidade escrita errada na nota fiscal.
+document.querySelectorAll('.endereco-campos[data-cep-url]').forEach((caixa) => {
+    const campo = (n) => caixa.querySelector(`[name="${n}"]`);
+    const cep = campo('cep');
+    if (!cep || !campo('cidade') || !campo('uf')) return;
+    let ultimo = '';
+    const buscar = async () => {
+        const d = cep.value.replace(/\D/g, '');
+        if (d.length !== 8 || d === ultimo) return;
+        ultimo = d;
+        try {
+            const r = await fetch(`${caixa.dataset.cepUrl}/${d}`, { headers: { Accept: 'application/json' } });
+            if (!r.ok) return;
+            const e = await r.json();
+            campo('cidade').value = e.cidade;
+            campo('uf').value = e.uf;
+            ['bairro', 'logradouro'].forEach((n) => { if (e[n] && campo(n) && !campo(n).value.trim()) campo(n).value = e[n]; });
+        } catch { /* sem rede: digita à mão */ }
+    };
+    cep.addEventListener('input', buscar);
+    if (!campo('cidade').value.trim()) buscar(); // ficha com CEP e sem cidade (caso JB Rodas)
+});

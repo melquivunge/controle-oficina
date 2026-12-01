@@ -2,7 +2,7 @@
 @php($erros = $errors->getBag($bag ?? 'default'))
 @php($usarOld = $usarOld ?? true)
 @php($rotulos = ['cep' => 'CEP', 'logradouro' => 'Logradouro', 'numero' => 'Número', 'complemento' => 'Complemento', 'bairro' => 'Bairro', 'cidade' => 'Cidade', 'uf' => 'UF'])
-<div class="fields endereco-campos">
+<div class="fields endereco-campos" data-cep-url="{{ url('/cep') }}">
     @foreach ($rotulos as $campo => $rotulo)
         @php($id = ($idPrefixo ?? 'end').'-'.$campo)
         @php($atual = $valores?->getAttribute($campo))
