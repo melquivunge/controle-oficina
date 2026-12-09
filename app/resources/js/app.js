@@ -412,7 +412,7 @@ document.querySelectorAll('.endereco-campos[data-cep-url]').forEach((caixa) => {
         if (d.length !== 8 || d === ultimo) return;
         ultimo = d;
         try {
-            const r = await fetch(`${caixa.dataset.cepUrl}/${d}`, { headers: { Accept: 'application/json' } });
+            const r = await fetch(`${caixa.dataset.cepUrl}/${d}`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }); // sem XRW o Laravel guarda /cep como página anterior e o erro de validação volta para o JSON
             if (!r.ok) return;
             const e = await r.json();
             campo('cidade').value = e.cidade;
