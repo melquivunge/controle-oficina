@@ -16,17 +16,13 @@ class BoletoController extends Controller
 {
     public function __construct(private Boletos $boletos) {}
 
+    /** Parcelas do combinado. O saldo sem combinado sai por PagamentoGuiadoController::agora (forma boleto). */
     public function emitir(Request $request, Ordem $ordem)
     {
-        $request->validate(['parcelas' => ['nullable', 'array', 'max:12'], 'parcelas.*' => ['integer'], 'valor_boleto' => ['nullable', 'string', 'max:20'], 'vencimento_boleto' => ['nullable', 'string', 'max:10']]);
-        if ($request->boolean('por_parcela')) {
-            $n = count($this->boletos->emitirParcelas($ordem, $request->user(), array_map('intval', array_values($request->input('parcelas', [])))));
-        } else {
-            $this->boletos->emitirSaldo($ordem, $request->user(), $this->centavos($request->input('valor_boleto')), (string) $request->input('vencimento_boleto'));
-            $n = 1;
-        }
+        $request->validate(['parcelas' => ['required', 'array', 'max:12'], 'parcelas.*' => ['integer']], ['parcelas.required' => 'Escolha parcelas em aberto do combinado atual.']);
+        $n = count($this->boletos->emitirParcelas($ordem, $request->user(), array_map('intval', array_values($request->input('parcelas')))));
 
-        return $this->voltar($ordem, $n === 1 ? 'Boleto enviado para registro no banco. Atualize a página em alguns segundos.' : "{$n} boletos enviados para registro no banco. Atualize a página em alguns segundos.");
+        return $this->voltar($ordem, $n === 1 ? 'Boleto enviado para registro no banco. A situação muda sozinha nesta tela em alguns segundos.' : "{$n} boletos enviados para registro no banco. A situação muda sozinha nesta tela em alguns segundos.");
     }
 
     public function cancelar(Request $request, Ordem $ordem, Boleto $boleto)

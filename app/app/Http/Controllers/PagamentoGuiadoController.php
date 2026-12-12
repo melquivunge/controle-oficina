@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Cobranca;
 use App\Models\Ordem;
+use App\Models\ParcelaPrevista;
+use App\Services\Boletos;
 use App\Services\Combinados;
 use App\Services\Financeiro;
 use App\Services\PagamentoDividido;
@@ -27,15 +29,20 @@ class PagamentoGuiadoController extends Controller
             ['Content-Type' => $pagamento->comprovante_mime, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"]);
     }
 
-    /** Tudo agora (valor livre, pode ser parcial): Pix gera cobrança; dinheiro/cartão registra. */
-    public function agora(Request $request, Ordem $ordem, Financeiro $financeiro)
+    /** Tudo agora (valor livre, pode ser parcial): Pix gera cobrança; boleto vai para registro no banco; dinheiro/cartão registra. */
+    public function agora(Request $request, Ordem $ordem, Financeiro $financeiro, Boletos $boletos)
     {
-        $request->validate(['forma_agora' => ['required', 'in:pix,pix_manual,dinheiro,cartao_externo'], 'observacao' => ['nullable', 'string', 'max:300'],
+        $request->validate(['forma_agora' => ['required', 'in:pix,boleto,pix_manual,dinheiro,cartao_externo'], 'vencimento_boleto' => ['nullable', 'string', 'max:10'], 'observacao' => ['nullable', 'string', 'max:300'],
             'comprovante' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf', 'max:8192']],
-            ['forma_agora.required' => 'Escolha a forma de pagamento.', 'forma_agora.in' => 'Escolha Pix, dinheiro ou cartão.',
+            ['forma_agora.required' => 'Escolha a forma de pagamento.', 'forma_agora.in' => 'Escolha Pix, boleto, dinheiro ou cartão.',
                 'comprovante.mimetypes' => 'Comprovante deve ser foto (JPG, PNG, WEBP) ou PDF.', 'comprovante.max' => 'Comprovante de até 8 MB.']);
         $valor = $this->valor($request, 'valor_agora');
         $forma = $request->input('forma_agora');
+        if ($forma === 'boleto') {
+            $boletos->emitirSaldo($ordem, $request->user(), $valor, (string) $request->input('vencimento_boleto'));
+
+            return redirect(route('ordens.show', ['ordem' => $ordem, 'aba' => 'pagamentos']).'#boletos')->with('sucesso', 'Boleto enviado para registro no banco. A situação muda sozinha nesta tela em alguns segundos.');
+        }
         $r = $this->remapear(fn () => $forma === 'pix'
             ? $financeiro->gerarCobranca($ordem, $request->user(), $valor)
             : $financeiro->registrarManual($ordem, $request->user(), $forma, $valor, $request->input('observacao'), $request->file('comprovante'), $request->boolean('conferido_extrato')));
@@ -52,7 +59,7 @@ class PagamentoGuiadoController extends Controller
             'futuras' => ['required', 'array', 'max:'.PagamentoDividido::MAX_FUTURAS],
             'futuras.*.valor' => ['nullable', 'string', 'max:20'],
             'futuras.*.vencimento' => ['nullable', 'string', 'max:10'],
-            'futuras.*.meio' => ['nullable', 'in:pix,dinheiro,cartao_externo'],
+            'futuras.*.meio' => ['nullable', 'in:'.implode(',', array_keys(ParcelaPrevista::MEIOS))],
         ], ['forma_agora.required' => 'Escolha como o cliente paga agora.', 'forma_agora.in' => 'Escolha Pix, dinheiro ou cartão.', 'futuras.required' => 'Informe a data do restante.']);
         $agora = $this->valor($request, 'valor_agora');
         $linhas = array_values(array_filter($request->input('futuras', []), fn ($l) => trim((string) ($l['valor'] ?? '')) !== '' || trim((string) ($l['vencimento'] ?? '')) !== ''));

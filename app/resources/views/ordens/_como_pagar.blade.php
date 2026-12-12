@@ -5,8 +5,12 @@
 @php($podeAgora = $u->pode('cobrar') || $u->pode('receber_manual'))
 @php($podeCombinar = $u->pode('combinar_pagamento') && $u->papel !== \App\Enums\Papel::Mecanico)
 @php($formas = array_filter(['pix' => $u->pode('cobrar'), 'pix_manual' => $u->pode('receber_manual'), 'dinheiro' => $u->pode('receber_manual'), 'cartao_externo' => $u->pode('receber_manual')]))
-@php($rotulosForma = ['pix' => 'Pix (cobrança do sistema)', 'pix_manual' => 'Pix já recebido no app do banco', 'dinheiro' => 'Dinheiro', 'cartao_externo' => 'Cartão na maquininha'])
-@php($ajudaForma = ['pix' => 'Gera um Pix na conta oficial. Só conta como recebido quando o banco confirmar.', 'dinheiro' => 'Registra o valor recebido em mãos.', 'cartao_externo' => 'Registra o valor passado na maquininha. Anexe a foto do recibo, se tiver.', 'pix_manual' => 'O cliente já fez o Pix. Confira no app do banco que o valor entrou e marque a conferência.'])
+{{-- Boleto do saldo: só em "Tudo agora" e sem combinado vigente (com combinado, sai por parcela em ordens._boletos). --}}
+@php($comBoleto = $u->pode('cobrar') && $ordem->unidade->emite_boleto && (! $combinadoSit || $combinadoSit['desatualizado']))
+@php($formasAgora = array_slice($formas, 0, 1, true) + ($comBoleto ? ['boleto' => true] : []) + $formas)
+@php($faltaBoleto = $comBoleto ? \App\Services\Boletos::faltaNoCliente($ordem->cliente) : [])
+@php($rotulosForma = ['boleto' => 'Boleto', 'pix' => 'Pix (cobrança do sistema)', 'pix_manual' => 'Pix já recebido no app do banco', 'dinheiro' => 'Dinheiro', 'cartao_externo' => 'Cartão na maquininha'])
+@php($ajudaForma = ['boleto' => 'Emite um boleto com vencimento. Só conta como recebido quando o banco confirmar.', 'pix' => 'Gera um Pix na conta oficial. Só conta como recebido quando o banco confirmar.', 'dinheiro' => 'Registra o valor recebido em mãos.', 'cartao_externo' => 'Registra o valor passado na maquininha. Anexe a foto do recibo, se tiver.', 'pix_manual' => 'O cliente já fez o Pix. Confira no app do banco que o valor entrou e marque a conferência.'])
 @php($modos = ['agora' => 'Tudo agora', 'parte' => 'Parte agora, parte depois', 'depois' => 'Tudo depois'])
 @php($modo = old('modo', request('modo', 'agora')))
 @php($modo = array_key_exists($modo, $modos) && ($modo === 'agora' || $podeCombinar) ? $modo : 'agora')
@@ -39,16 +43,23 @@
     <form method="POST" action="{{ route('pagamentos.agora', $ordem) }}" enctype="multipart/form-data" class="pg-painel" data-pg-painel="agora" @if ($modo !== 'agora' && ! $combinadoSit) hidden @endif>
         @csrf
         <input type="hidden" name="modo" value="agora">
-        @include('ordens._pg_formas', ['sufixo' => 'agora', 'legenda' => 'Forma de pagamento'])
+        @include('ordens._pg_formas', ['sufixo' => 'agora', 'legenda' => 'Forma de pagamento', 'formas' => $formasAgora])
+        @if ($faltaBoleto)
+            <p class="notice pg-so-boleto">Para emitir boleto, complete o cadastro do cliente. Falta: {{ implode(', ', $faltaBoleto) }}. <a class="link" href="{{ route('clientes.show', $ordem->cliente) }}">Abrir cadastro</a></p>
+        @endif
         <div class="fields">
-            @include('partials.campo', ['nome' => 'valor_agora', 'rotulo' => 'Valor recebido agora (R$)', 'id' => 'pg-valor-agora',
+            @include('partials.campo', ['nome' => 'valor_agora', 'rotulo' => 'Valor (R$)', 'id' => 'pg-valor-agora',
                 'valorAtual' => $D::paraCampo($proxima ? min($fin['saldo'], $proxima->emAbertoCentavos()) : $fin['saldo']), 'atributos' => ['inputmode' => 'decimal', 'autocomplete' => 'off'],
                 'ajuda' => 'Saldo a receber: '.$D::formatar($fin['saldo']).'. Pode ser um valor menor.'])
-            @include('partials.campo', ['nome' => 'observacao', 'rotulo' => 'Observação (opcional, ex.: NSU do cartão)', 'id' => 'pg-obs-agora'])
+            @include('partials.campo', ['nome' => 'observacao', 'rotulo' => 'Observação (opcional, ex.: NSU do cartão)', 'id' => 'pg-obs-agora', 'classe' => 'pg-nao-boleto'])
+            @if ($comBoleto)
+                @include('partials.campo', ['nome' => 'vencimento_boleto', 'rotulo' => 'Vencimento do boleto', 'id' => 'vencimento-boleto', 'tipo' => 'date', 'classe' => 'pg-so-boleto', 'atributos' => ['min' => $hoje],
+                    'ajuda' => 'Depois do vencimento: multa de 2% e juros de 1% ao mês.'])
+            @endif
         </div>
         @if ($u->pode('receber_manual'))
             {{-- 09/11/2026: comprovante do Pix ou recibo da maquininha (opcional). Conferido no fechamento do caixa. --}}
-            <fieldset class="pg-comprovante">
+            <fieldset class="pg-comprovante pg-nao-boleto">
                 <legend>Comprovante (opcional)</legend>
                 <div class="field">
                     <label for="pg-comprovante">Foto ou PDF do comprovante</label>

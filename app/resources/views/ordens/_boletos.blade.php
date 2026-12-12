@@ -1,12 +1,12 @@
-{{-- Boletos da OS. Incluído por ordens._financeiro; requer $ordem, $u, $fin, $combinadoSit, $simulado. Regras em App\Services\Boletos. --}}
+{{-- Boletos já emitidos e emissão das parcelas do combinado. Sem combinado, emite-se em ordens._como_pagar (forma Boleto). Incluído por ordens._financeiro; requer $ordem, $u, $fin, $combinadoSit, $simulado. Regras em App\Services\Boletos. --}}
 @php($boletos = \App\Models\Boleto::where('ordem_id', $ordem->id)->orderByDesc('id')->get())
-@php($podeBoleto = $u->pode('cobrar') && $ordem->unidade->emite_boleto && $fin['saldo'] > 0 && in_array($ordem->status, \App\Enums\StatusOrdem::recebiveis(), true))
+@php($podeBoleto = $u->pode('cobrar') && $ordem->unidade->emite_boleto && $fin['saldo'] > 0 && in_array($ordem->status, \App\Enums\StatusOrdem::recebiveis(), true) && $combinadoSit && ! $combinadoSit['desatualizado'])
 @if ($podeBoleto || $boletos->isNotEmpty())
 @php($ativos = $boletos->whereIn('status', \App\Models\Boleto::ATIVOS))
 @php($semBoleto = max(0, $fin['saldo'] - $ativos->sum('valor_centavos')))
-<div class="form-section" id="boletos">
+{{-- estado: app.js troca o bloco quando muda; acompanhar: há boleto esperando resposta do banco --}}
+<div class="form-section" id="boletos" data-estado="{{ md5($boletos->map(fn ($b) => $b->id.$b->status.$b->erro)->implode('|')) }}" data-acompanhar="{{ $boletos->whereIn('status', ['criando', 'emitindo', 'cancelando'])->isNotEmpty() ? 1 : 0 }}">
     <h2>Boletos</h2>
-    @error('boleto')<p class="alert erro" role="alert">{{ $message }}</p>@enderror
     @error('motivo_boleto')<p class="alert erro" role="alert">{{ $message }}</p>@enderror
     @if ($ativos->sum('valor_centavos') > max(0, $fin['saldo']))
         <p class="notice">Os boletos em aberto somam mais que o saldo da OS. Cancele os que não valem mais, para o cliente não pagar em dobro.</p>
@@ -50,10 +50,8 @@
         @php($parcelasLivres = ($combinadoSit['parcelas'] ?? collect())->where('situacao', '!=', 'paga')->whereNotIn('id', $ativos->pluck('parcela_id')->filter()))
         @if ($falta)
             <p class="notice">Para emitir boleto, complete o cadastro do cliente. Falta: {{ implode(', ', $falta) }}. <a class="link" href="{{ route('clientes.show', $ordem->cliente) }}">Abrir cadastro</a></p>
-        @elseif ($combinadoSit && ! $combinadoSit['desatualizado'])
-            @if ($parcelasLivres->isNotEmpty())
+        @elseif ($parcelasLivres->isNotEmpty())
                 <form method="POST" action="{{ route('boletos.emitir', $ordem) }}">@csrf
-                    <input type="hidden" name="por_parcela" value="1">
                     <fieldset><legend>Emitir boleto das parcelas combinadas</legend>
                         @foreach ($parcelasLivres as $p)
                             @php($passou = $p->situacao === 'vencida')
@@ -63,16 +61,6 @@
                     <p class="hint">Multa de 2% e juros de 1% ao mês após o vencimento. O boleto também pode ser pago por Pix.</p>
                     <button class="button primary" type="submit">Emitir boletos</button>
                 </form>
-            @endif
-        @else
-            <form method="POST" action="{{ route('boletos.emitir', $ordem) }}">@csrf
-                <div class="fields">
-                    @include('partials.campo', ['nome' => 'valor_boleto', 'rotulo' => 'Valor do boleto', 'id' => 'valor-boleto', 'valorAtual' => \App\Support\Dinheiro::paraCampo($semBoleto), 'obrigatorio' => true, 'atributos' => ['inputmode' => 'decimal']])
-                    @include('partials.campo', ['nome' => 'vencimento_boleto', 'rotulo' => 'Vencimento', 'id' => 'vencimento-boleto', 'tipo' => 'date', 'obrigatorio' => true, 'atributos' => ['min' => \App\Support\Fuso::exibir(now(), 'Y-m-d')]])
-                </div>
-                <p class="hint">Multa de 2% e juros de 1% ao mês após o vencimento. O boleto também pode ser pago por Pix.</p>
-                <button class="button primary" type="submit">Emitir boleto</button>
-            </form>
         @endif
     @endif
 </div>

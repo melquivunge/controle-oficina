@@ -64,7 +64,7 @@ class BoletoTest extends TestCase
 
     private function emitir(string $valor = '1000,00', ?User $quem = null)
     {
-        return $this->entrarComo($quem ?? $this->recepcao)->post(route('boletos.emitir', $this->ordem), ['valor_boleto' => $valor, 'vencimento_boleto' => $this->venc]);
+        return $this->entrarComo($quem ?? $this->recepcao)->post(route('pagamentos.agora', $this->ordem), ['forma_agora' => 'boleto', 'valor_agora' => $valor, 'vencimento_boleto' => $this->venc]);
     }
 
     private function saldo(): int
@@ -90,6 +90,20 @@ class BoletoTest extends TestCase
         $this->get(route('ordens.show', ['ordem' => $this->ordem, 'aba' => 'pagamentos']))->assertOk()->assertSee('Boleto (confirmado pelo banco)');
         $f = app(Financeiro::class)->fecharCaixa($this->unidade->id, Fuso::exibir(now(), 'Y-m-d'), $this->gerente, 0, null);
         $this->assertSame(100000, (int) $f->fresh()->boleto_confirmado_centavos);
+    }
+
+    public function test_tela_acompanha_so_enquanto_o_banco_nao_responde(): void
+    {
+        $this->emitir()->assertSessionHasNoErrors();
+        $b = Boleto::sole();
+        $estados = [];
+        foreach (['criando' => 1, 'emitindo' => 1, 'cancelando' => 1, 'aberto' => 0, 'falha' => 0] as $status => $acompanha) {
+            $b->update(['status' => $status]);
+            $html = $this->get(route('ordens.show', ['ordem' => $this->ordem, 'aba' => 'pagamentos']))->assertOk()->assertSee('data-acompanhar="'.$acompanha.'"', false)->getContent();
+            preg_match('/id="boletos" data-estado="(\w+)"/', $html, $m);
+            $estados[] = $m[1];
+        }
+        $this->assertCount(5, array_unique($estados)); // a tela só troca o bloco quando o estado muda
     }
 
     public function test_juros_do_atraso_nao_entram_no_valor_da_os_e_excesso_vai_para_revisao(): void
@@ -149,15 +163,30 @@ class BoletoTest extends TestCase
         $this->get(route('ordens.show', ['ordem' => $this->ordem, 'aba' => 'pagamentos']))->assertSee('Falta: CPF ou CNPJ, CEP');
     }
 
+    public function test_boleto_e_uma_forma_de_pagamento_so_onde_esta_liberado(): void
+    {
+        $url = route('ordens.show', ['ordem' => $this->ordem, 'aba' => 'pagamentos']);
+        $this->entrarComo($this->recepcao)->get($url)->assertOk()->assertSee('name="forma_agora" value="boleto"', false)->assertDontSee('id="boletos"', false);
+        $this->unidade->forceFill(['emite_boleto' => false])->save();
+        $this->get($url)->assertOk()->assertDontSee('name="forma_agora" value="boleto"', false);
+    }
+
+    public function test_restante_do_pagamento_dividido_pode_ser_boleto(): void
+    {
+        $this->entrarComo($this->gerente)->post(route('pagamentos.dividido', $this->ordem), ['modo' => 'parte', 'valor_agora' => '400,00', 'forma_agora' => 'dinheiro',
+            'futuras' => [['vencimento' => $this->venc, 'valor' => '', 'meio' => 'boleto']]])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('parcelas_previstas', ['meio_previsto' => 'boleto', 'valor_centavos' => 60000]);
+    }
+
     public function test_parcelas_do_combinado_usam_valor_do_servidor_e_travam_o_combinado(): void
     {
         $c = app(Combinados::class)->registrar($this->ordem, $this->gerente, [['valor_centavos' => 40000, 'vencimento' => $this->venc, 'meio_previsto' => 'boleto'],
             ['valor_centavos' => 60000, 'vencimento' => now()->addDays(40)->format('Y-m-d')]]);
         $ids = $c->parcelas->pluck('id')->all();
         $this->entrarComo($this->recepcao)->get(route('ordens.show', ['ordem' => $this->ordem, 'aba' => 'pagamentos']))->assertOk()->assertSee('Emitir boleto das parcelas combinadas');
-        $this->post(route('boletos.emitir', $this->ordem), ['por_parcela' => 1, 'parcelas' => $ids, 'valor_boleto' => '1,00'])->assertSessionHasNoErrors();
+        $this->post(route('boletos.emitir', $this->ordem), ['parcelas' => $ids, 'valor_agora' => '1,00'])->assertSessionHasNoErrors();
         $this->assertSame([40000, 60000], Boleto::orderBy('id')->pluck('valor_centavos')->all());
-        $this->post(route('boletos.emitir', $this->ordem), ['por_parcela' => 1, 'parcelas' => [$ids[0]]])->assertSessionHasErrors('boleto');
+        $this->post(route('boletos.emitir', $this->ordem), ['parcelas' => [$ids[0]]])->assertSessionHasErrors('boleto');
         $this->entrarComo($this->gerente)->post(route('combinados.cancelar', $this->ordem), ['motivo_combinado' => 'mudou tudo'])->assertSessionHasErrors('motivo_combinado');
         foreach (Boleto::all() as $b) {
             $this->post(route('boletos.cancelar', [$this->ordem, $b]), ['motivo_boleto' => 'cliente pediu'])->assertSessionHasNoErrors();

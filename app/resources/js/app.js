@@ -73,7 +73,7 @@ document.querySelectorAll('[data-pg]').forEach((raiz) => {
         const n = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
         return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN;
     };
-    const nomeForma = { pix: 'no Pix', dinheiro: 'em dinheiro', cartao_externo: 'no cartão' };
+    const nomeForma = { pix: 'no Pix', dinheiro: 'em dinheiro', cartao_externo: 'no cartão', boleto: 'no boleto' };
     const dataCurta = (v) => (v ? v.split('-').reverse().slice(0, 2).join('/') : 'data a definir');
 
     raiz.querySelectorAll('[data-pg-modo]').forEach((link) => link.addEventListener('click', (e) => {
@@ -89,7 +89,7 @@ document.querySelectorAll('[data-pg]').forEach((raiz) => {
     const botaoAgora = painelAgora?.querySelector('[data-pg-botao]');
     const rotularAgora = () => {
         const f = painelAgora?.querySelector('[data-pg-forma]:checked')?.value;
-        if (botaoAgora && f) botaoAgora.textContent = f === 'pix' ? 'Gerar cobrança Pix' : 'Registrar recebimento';
+        if (botaoAgora && f) botaoAgora.textContent = { pix: 'Gerar cobrança Pix', boleto: 'Emitir boleto' }[f] ?? 'Registrar recebimento';
     };
     painelAgora?.addEventListener('change', rotularAgora);
     rotularAgora();
@@ -170,6 +170,41 @@ if (fiscal && fiscal.dataset.acompanhar === '1') {
     };
     tempo = setTimeout(consultar, 3000);
     window.addEventListener('pagehide', () => clearTimeout(tempo));
+}
+
+// Boletos da OS: enquanto o banco registra ou cancela, busca a própria página e troca só o bloco quando a situação muda.
+// Com algo sendo preenchido no bloco, espera a próxima volta para não apagar o texto.
+if (document.getElementById('boletos')?.dataset.acompanhar === '1') {
+    const aviso = Object.assign(document.createElement('p'), { className: 'sr-only' });
+    aviso.setAttribute('aria-live', 'polite');
+    document.body.append(aviso);
+    let voltas = 0;
+    let falhas = 0;
+    const atualizarBoletos = async () => {
+        const bloco = document.getElementById('boletos');
+        const digitando = bloco.contains(document.activeElement) || bloco.querySelector('details[open]')
+            || [...bloco.querySelectorAll('input')].some((i) => i.value !== i.defaultValue || i.checked !== i.defaultChecked);
+        if (!document.hidden && !digitando) {
+            try {
+                const r = await fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' });
+                if (!r.ok || r.redirected) throw new Error(String(r.status));
+                const novo = new DOMParser().parseFromString(await r.text(), 'text/html').getElementById('boletos');
+                if (!novo) throw new Error('sem bloco');
+                falhas = 0;
+                voltas += 1;
+                if (novo.dataset.estado !== bloco.dataset.estado) {
+                    bloco.replaceWith(novo);
+                    aviso.textContent = `Situação do boleto: ${novo.querySelector('.tag')?.textContent ?? 'atualizada'}.`;
+                }
+                if (novo.dataset.acompanhar !== '1') return;
+            } catch (e) {
+                falhas += 1; // sessão expirada ou sem conexão: para de tentar; F5 continua funcionando
+                if (falhas >= 5) return;
+            }
+        }
+        setTimeout(atualizarBoletos, voltas < 20 ? 3000 : 30000); // banco fora do ar: a varredura só tenta a cada 5 min
+    };
+    setTimeout(atualizarBoletos, 3000);
 }
 
 // Central de WhatsApp: a lista e o histórico se atualizam sozinhos (a cada 5 s com a aba visível), sem tocar no

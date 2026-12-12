@@ -9,7 +9,7 @@
     <div class="form-section">
         <h2>Pagamento</h2>
         @if (session('erro_cobranca'))<p class="alert erro" role="alert">{{ session('erro_cobranca') }}</p>@endif
-        @foreach (['valor', 'valor_cobranca', 'valor_recebido', 'valor_devolucao', 'valor_simulado', 'cobranca', 'meio', 'entrega', 'pagamento', 'devolucao'] as $campoErro)
+        @foreach (['valor', 'valor_cobranca', 'valor_recebido', 'valor_devolucao', 'valor_simulado', 'cobranca', 'meio', 'entrega', 'pagamento', 'devolucao', 'boleto'] as $campoErro)
             @error($campoErro)<p class="alert erro" role="alert">{{ $message }}</p>@enderror
         @endforeach
         <div class="pg-resumo">
