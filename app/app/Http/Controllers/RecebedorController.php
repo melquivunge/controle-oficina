@@ -33,4 +33,16 @@ class RecebedorController extends Controller
 
         return back()->with('sucesso', 'Conta oficial atualizada. Novas cobranças usarão esta conta.');
     }
+
+    public function boleto(Request $request, Unidade $unidade)
+    {
+        $liga = $request->boolean('emite_boleto');
+        DB::transaction(function () use ($unidade, $liga) {
+            $antes = $unidade->only('emite_boleto');
+            $unidade->forceFill(['emite_boleto' => $liga])->save();
+            Auditoria::registrar('unidade_boleto_alterado', $unidade, $antes, $unidade->only('emite_boleto'), unidadeId: $unidade->id);
+        });
+
+        return back()->with('sucesso', $liga ? "Boleto liberado para {$unidade->nome}." : "Boleto desligado para {$unidade->nome}. Os já emitidos continuam valendo.");
+    }
 }

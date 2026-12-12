@@ -39,6 +39,8 @@
     </div>
     @endif
 
+    @include('ordens._boletos')
+
     <div class="form-section" id="historico-pagamentos">
         <h2>Cobranças e recebimentos</h2>
         @if ($cobrancas->isEmpty() && $pagamentos->isEmpty())<p class="muted">Nenhuma cobrança ou recebimento ainda.</p>@endif

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ParcelaPrevista extends Model
 {
-    public const MEIOS = ['pix' => 'Pix', 'dinheiro' => 'Dinheiro', 'cartao_externo' => 'Cartão (maquininha)'];
+    public const MEIOS = ['pix' => 'Pix', 'dinheiro' => 'Dinheiro', 'cartao_externo' => 'Cartão (maquininha)', 'boleto' => 'Boleto'];
 
     public const SITUACOES = ['aberta' => 'Em aberto', 'parcial' => 'Parcialmente paga', 'paga' => 'Paga', 'vencida' => 'Vencida'];
 

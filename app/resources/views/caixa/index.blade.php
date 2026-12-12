@@ -22,8 +22,10 @@
     @php($dinheiro = $dinheiroEsperado)
     @php($cartao = $recebimentos->where('meio', 'cartao_externo')->where('status', 'registrado')->sum('valor_centavos'))
     @php($pix = $recebimentos->where('meio', 'pix')->where('status', 'confirmado')->sum('valor_centavos'))
+    @php($boleto = $recebimentos->where('meio', 'boleto')->where('status', 'confirmado')->sum('valor_centavos'))
     <section class="summary" aria-label="Totais do dia">
         <article><p>Pix confirmado pelo banco</p><strong>{{ \App\Support\Dinheiro::formatar($pix) }}</strong><small>Confirmação automática</small></article>
+        @if ($boleto)<article><p>Boleto confirmado pelo banco</p><strong>{{ \App\Support\Dinheiro::formatar($boleto) }}</strong><small>Sem contar multa e juros</small></article>@endif
         <article><p>Dinheiro (registro manual)</p><strong>{{ \App\Support\Dinheiro::formatar($dinheiro) }}</strong><small>@if (! $podeFechar)Registrado hoje, já descontadas devoluções em dinheiro @else Esperado na gaveta @endif @if ($podeFechar && $devolvidoDinheiro)· devolvido em dinheiro {{ \App\Support\Dinheiro::formatar($devolvidoDinheiro) }}@endif</small></article>
         <article><p>Cartão na maquininha</p><strong>{{ \App\Support\Dinheiro::formatar($cartao) }}</strong><small>Conferir com o extrato da maquininha</small></article>
     </section>

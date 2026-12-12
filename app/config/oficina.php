@@ -44,6 +44,21 @@ return [
         // O banco de demonstração nunca fala com a Fazenda, qualquer que seja o interruptor.
         'modo' => env('OFICINA_BANCO') !== 'demo' && in_array(env('OFICINA_FISCAL'), ['homologacao', 'producao'], true) ? env('OFICINA_FISCAL') : null,
     ],
+    // Boleto com Pix (11/12/2026). OFICINA_BOLETO=inter registra boletos REAIS no Banco Inter; vazio = simulado/indisponível
+    // (OFICINA_INTEGRACOES). O banco de demonstração nunca fala com o Inter, qualquer que seja o interruptor.
+    'boleto' => [
+        'provedor' => env('OFICINA_BANCO') !== 'demo' && env('OFICINA_BOLETO') === 'inter' ? 'inter' : null,
+        'url' => env('INTER_URL', 'https://cdpj.partners.bancointer.com.br'),
+        'client_id' => env('INTER_CLIENT_ID'),
+        'client_secret' => env('INTER_CLIENT_SECRET'),
+        'certificado' => env('INTER_CERTIFICADO', '/var/lib/oficina/inter/inter.crt'),
+        'chave' => env('INTER_CHAVE', '/var/lib/oficina/inter/inter.key'),
+        // Começo do "seu número" no banco. Ambientes diferentes na mesma conta precisam de prefixos diferentes.
+        'prefixo' => env('OFICINA_BOLETO_PREFIXO', 'OS'),
+        // Decisão do usuário em 11/12/2026; cada boleto guarda os percentuais com que foi emitido.
+        'multa_percentual' => '2.00',
+        'juros_mensal_percentual' => '1.00',
+    ],
     // Central de WhatsApp (RF23). Simulado: nada é enviado/recebido de verdade. Adaptador Meta: NÃO homologado com conta real.
     'whatsapp' => [
         'webhook_segredo' => env('OFICINA_WHATSAPP_WEBHOOK_SEGREDO'), // HMAC do webhook do simulador

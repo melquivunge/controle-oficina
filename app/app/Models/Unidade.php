@@ -17,7 +17,7 @@ class Unidade extends Model
 
     protected function casts(): array
     {
-        return ['ativa' => 'boolean'];
+        return ['ativa' => 'boolean', 'emite_boleto' => 'boolean'];
     }
 
     public function usuarios(): HasMany

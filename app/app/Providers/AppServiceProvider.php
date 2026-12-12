@@ -18,6 +18,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Integracoes\Pix\ProvedorPix::class, fn () => config('oficina.integracoes') === 'simulado'
             ? new \App\Integracoes\Pix\SimuladorPix
             : new \App\Integracoes\Pix\ProvedorIndisponivel);
+        $this->app->bind(\App\Integracoes\Boleto\ProvedorBoleto::class, fn () => match (true) {
+            config('oficina.boleto.provedor') === 'inter' && config('database.default') !== 'demo' => new \App\Integracoes\Boleto\InterBoleto,
+            config('oficina.integracoes') === 'simulado' => new \App\Integracoes\Boleto\SimuladorBoleto,
+            default => new \App\Integracoes\Boleto\ProvedorIndisponivel,
+        });
         $this->app->bind(\App\Integracoes\Mensagens\Mensageiro::class, fn () => config('oficina.integracoes') === 'simulado'
             ? new \App\Integracoes\Mensagens\SimuladorMensagens
             : new \App\Integracoes\Mensagens\MensageiroIndisponivel);

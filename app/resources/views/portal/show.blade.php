@@ -31,6 +31,16 @@
             <p class="hint">Válido até {{ \App\Support\Fuso::exibir($cobranca->expira_em) }}. Não pague para outra chave Pix informada por mensagem ou pessoalmente.</p>
         </div></section>
     @endif
+    @foreach ($boletos as $b)
+        <section class="form-panel" style="margin-bottom:20px"><div class="form-section">
+            <h2>Boleto · {{ \App\Support\Dinheiro::formatar($b->valor_centavos) }}</h2>
+            <p>{{ $b->vencido() ? 'Venceu' : 'Vence' }} em {{ $b->vencimento->format('d/m/Y') }}. @if ($b->provedor === 'simulado')<span class="tag extra">SIMULAÇÃO, NÃO PAGAR</span>@endif</p>
+            <p><a class="button primary" href="{{ route('portal.boleto', [$token, $b->id]) }}" target="_blank" rel="noopener">Abrir boleto em PDF</a></p>
+            @if ($b->linha_digitavel)<p>Código de barras para digitar no banco:</p><p class="code-box">{{ $b->linha_digitavel }}</p>@endif
+            @if ($b->copia_e_cola)<p>Ou pague por Pix copia e cola:</p><p class="code-box">{{ $b->copia_e_cola }}</p>@endif
+            <p class="hint">Use só uma das formas. Após o vencimento há multa de {{ \App\Support\Dinheiro::quantidadeExibicao($b->multa_percentual) }}% e juros de {{ \App\Support\Dinheiro::quantidadeExibicao($b->juros_mensal_percentual) }}% ao mês.</p>
+        </div></section>
+    @endforeach
     @if ($pendente)
         <section class="form-panel">
             <div class="form-section">

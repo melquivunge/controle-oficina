@@ -17,7 +17,7 @@ class MessageDelivery extends Model
 
     public function rotuloTipo(): string
     {
-        return ['entrada' => 'Confirmação de entrada', 'orcamento' => 'Orçamento para aprovação', 'cobranca' => 'Cobrança', 'conclusao' => 'Veículo pronto', 'aviso_colaborador' => 'Aviso de serviço ao colaborador', 'documento_os' => 'OS enviada por WhatsApp'][$this->tipo];
+        return ['entrada' => 'Confirmação de entrada', 'orcamento' => 'Orçamento para aprovação', 'cobranca' => 'Cobrança', 'boleto' => 'Boleto', 'conclusao' => 'Veículo pronto', 'aviso_colaborador' => 'Aviso de serviço ao colaborador', 'documento_os' => 'OS enviada por WhatsApp'][$this->tipo];
     }
 
     public function rotuloStatus(): string

@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('throttle:portal')->group(function () {
     Route::get('/c/{token}', [PortalController::class, 'show'])->name('portal.show');
     Route::get('/q/{token}', [\App\Http\Controllers\OrcamentoAvulsoController::class, 'portal'])->name('orcamento-avulso.portal');
+    Route::get('/c/{token}/boletos/{boleto}', [PortalController::class, 'boleto'])->whereNumber('boleto')->name('portal.boleto');
     Route::get('/c/{token}/documentos/{documento}', [PortalController::class, 'documento'])->name('portal.documento');
 });
 
@@ -71,6 +72,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/ordens/{ordem}/execucao/pronto', [ExecucaoController::class, 'pronto'])->name('execucao.pronto');
         Route::post('/ordens/{ordem}/cobrancas', [PagamentoController::class, 'cobrar'])->name('pagamentos.cobrar');
         Route::post('/ordens/{ordem}/cobrancas/{cobranca}/simular', [PagamentoController::class, 'simular'])->name('pagamentos.simular');
+        // Boleto com Pix: permissão "cobrar" e unidade conferidas em App\Services\Boletos.
+        Route::prefix('/ordens/{ordem}/boletos')->name('boletos.')->controller(\App\Http\Controllers\BoletoController::class)->group(function () {
+            Route::post('/', 'emitir')->middleware('throttle:20,1')->name('emitir');
+            Route::get('/{boleto}/pdf', 'pdf')->middleware('throttle:30,1')->name('pdf');
+            Route::post('/{boleto}/cancelar', 'cancelar')->name('cancelar');
+            Route::post('/{boleto}/enviar', 'enviar')->middleware('throttle:20,1')->name('enviar');
+            Route::post('/{boleto}/simular', 'simular')->name('simular');
+        });
         Route::post('/ordens/{ordem}/recebimentos', [PagamentoController::class, 'manual'])->name('pagamentos.manual');
         Route::post('/ordens/{ordem}/pagamentos/{pagamento}/devolver', [PagamentoController::class, 'devolver'])->name('pagamentos.devolver');
         Route::post('/ordens/{ordem}/pagamentos/{pagamento}/aceitar', [PagamentoController::class, 'aceitar'])->name('pagamentos.aceitar');
@@ -191,6 +200,7 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/recebedores', [RecebedorController::class, 'index'])->name('recebedores.index');
             Route::post('/recebedores', [RecebedorController::class, 'store'])->name('recebedores.store');
+            Route::put('/recebedores/{unidade}/boleto', [RecebedorController::class, 'boleto'])->name('recebedores.boleto');
 
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::get('/usuarios/novo', [UsuarioController::class, 'create'])->name('usuarios.create');

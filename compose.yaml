@@ -36,6 +36,10 @@ x-laravel: &laravel
     MAIL_MAILER: log
     OFICINA_INTEGRACOES: ${OFICINA_INTEGRACOES:-simulado}
     OFICINA_FISCAL: ${OFICINA_FISCAL:-} # vazio = sem emissão real; homologacao = Fazenda sem validade fiscal; producao = notas reais
+    OFICINA_BOLETO: ${OFICINA_BOLETO:-} # vazio = sem boleto real; inter = registra boletos reais no Banco Inter
+    OFICINA_BOLETO_PREFIXO: ${OFICINA_BOLETO_PREFIXO:-OS}
+    INTER_CLIENT_ID: ${INTER_CLIENT_ID:-}
+    INTER_CLIENT_SECRET: ${INTER_CLIENT_SECRET:-}
     OFICINA_PLACA_PROVEDOR: ${OFICINA_PLACA_PROVEDOR:-} # 'integrasist' = consulta de placa não oficial (só leitura)
     OFICINA_DESCONTO_EXIGE_APROVACAO: ${OFICINA_DESCONTO_EXIGE_APROVACAO:-false}
     OFICINA_PIX_WEBHOOK_SEGREDO: ${OFICINA_PIX_WEBHOOK_SEGREDO:?Defina OFICINA_PIX_WEBHOOK_SEGREDO no arquivo .env}
@@ -47,6 +51,7 @@ x-laravel: &laravel
   volumes:
     - chave:/var/lib/oficina/chave
     - anexos:/app/storage/app/private
+    - ./segredos/inter:/var/lib/oficina/inter:ro # inter.crt e inter.key (fora do git)
   depends_on:
     init:
       condition: service_completed_successfully

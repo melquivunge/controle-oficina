@@ -9,6 +9,12 @@
         <section class="versao">
             <header><strong>{{ $unidade->nome }}</strong><span @class(['tag', 'off' => ! $ativa])>{{ $ativa ? 'Conta ativa: '.$ativa->descricao : 'Sem conta configurada' }}</span></header>
             @if ($ativa)<p class="hint">Identificação no provedor: {{ $ativa->identificador_conta }} · desde {{ \App\Support\Fuso::exibir($ativa->created_at) }}</p>@endif
+            <form method="POST" action="{{ route('recebedores.boleto', $unidade) }}" class="inline-form">
+                @csrf @method('PUT')
+                <input type="hidden" name="emite_boleto" value="{{ $unidade->emite_boleto ? 0 : 1 }}">
+                <p class="hint">Boleto: <strong>{{ $unidade->emite_boleto ? 'liberado' : 'desligado' }}</strong>. Todos os boletos saem no nome do titular da conta do banco emissor, a mesma para todas as unidades liberadas.</p>
+                <button class="button" type="submit">{{ $unidade->emite_boleto ? 'Desligar boleto' : 'Liberar boleto' }} <span class="sr-only">em {{ $unidade->nome }}</span></button>
+            </form>
             <details><summary>{{ $ativa ? 'Trocar conta oficial' : 'Configurar conta oficial' }}</summary>
                 <form method="POST" action="{{ route('recebedores.store') }}">
                     @csrf

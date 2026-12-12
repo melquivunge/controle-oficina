@@ -65,6 +65,18 @@ class Mensagens
         return $m;
     }
 
+    /** Boleto em aberto: o PDF, a linha digitável e o Pix ficam no link do portal. Chamar dentro da transação. */
+    public function enfileirarBoleto(\App\Models\Boleto $b, string $tokenLink): MessageDelivery
+    {
+        $ordem = $b->ordem->loadMissing('cliente');
+        $m = MessageDelivery::create(['ordem_id' => $ordem->id, 'unidade_id' => $ordem->unidade_id, 'tipo' => 'boleto',
+            'canal' => app(\App\Integracoes\Mensagens\Mensageiro::class)->canal(), 'destino' => $ordem->cliente->telefone, 'segredo_link' => $tokenLink,
+            'conteudo' => strtok((string) $ordem->cliente->nome, ' ').', o boleto de '.Dinheiro::formatar($b->valor_centavos)." do atendimento {$ordem->numero} vence em {$b->vencimento->format('d/m/Y')}. Veja o PDF e o Pix somente pelo link oficial: ".self::MARCADOR_LINK]);
+        EnviarMensagem::dispatch($m->id)->afterCommit();
+
+        return $m;
+    }
+
     /** Texto da OS por WhatsApp (mesmo no envio oficial e no "Abrir no meu WhatsApp"). Sem observações internas nem histórico. */
     public function textoDocumentoOs(Ordem $ordem, string $link): string
     {

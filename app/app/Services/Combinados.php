@@ -106,6 +106,7 @@ class Combinados
                 if (mb_strlen(trim((string) $motivo)) < 5) {
                     throw ValidationException::withMessages(['motivo_combinado' => 'Informe o motivo do ajuste do combinado.']);
                 }
+                $this->semBoletoAberto($anterior, 'parcelas');
                 $anterior->update(['status' => 'substituido', 'motivo_encerramento' => trim($motivo), 'encerrado_por' => $ator->id, 'encerrado_em' => now()]);
             }
             $c = CombinadoPagamento::create(['ordem_id' => $o->id, 'unidade_id' => $o->unidade_id, 'orcamento_id' => $orc->id,
@@ -132,6 +133,7 @@ class Combinados
             $o = Ordem::lockForUpdate()->findOrFail($ordem->id);
             $c = CombinadoPagamento::where('ordem_id', $o->id)->where('status', 'vigente')->lockForUpdate()->first()
                 ?? throw ValidationException::withMessages(['motivo_combinado' => 'Não há combinado vigente nesta ordem.']);
+            $this->semBoletoAberto($c, 'motivo_combinado');
             $c->update(['status' => 'cancelado', 'motivo_encerramento' => trim($motivo), 'encerrado_por' => $ator->id, 'encerrado_em' => now()]);
             Auditoria::registrar('combinado_cancelado', $o, depois: ['combinado_id' => $c->id], motivo: trim($motivo), ator: $ator);
         });
@@ -197,6 +199,14 @@ class Combinados
         }
 
         return $limpas;
+    }
+
+    /** O cliente ainda poderia pagar o boleto da parcela antiga: cancelar no banco vem antes. */
+    private function semBoletoAberto(CombinadoPagamento $c, string $campo): void
+    {
+        if (\App\Models\Boleto::whereIn('parcela_id', $c->parcelas()->pluck('id'))->whereIn('status', \App\Models\Boleto::ATIVOS)->exists()) {
+            throw ValidationException::withMessages([$campo => 'Há boleto em aberto de parcela deste combinado. Cancele o boleto antes de mudar o combinado.']);
+        }
     }
 
     private function exigir(User $ator, Ordem $ordem): void

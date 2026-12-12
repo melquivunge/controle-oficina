@@ -323,7 +323,7 @@ body.app .content{max-width:1440px;padding:28px 32px 24px}
 .meios li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:13px}.meios b{font-variant-numeric:tabular-nums}
 .trilho{grid-column:1/-1;display:block;height:7px;border-radius:99px;background:var(--t-neutro-fundo,#eef1f6);overflow:hidden}
 .trilho>span{display:block;height:100%;border-radius:99px;background:var(--azul)}
-.trilho-pix{background:var(--verde)!important}.trilho-dinheiro{background:var(--ambar)!important}.trilho-cartao_externo{background:var(--roxo)!important}
+.trilho-boleto{background:var(--azul,var(--verde))!important}.trilho-pix{background:var(--verde)!important}.trilho-dinheiro{background:var(--ambar)!important}.trilho-cartao_externo{background:var(--roxo)!important}
 .cartao-mini{display:grid;gap:14px}.cartao-mini p{margin:0;font-size:12px;color:var(--muted)}
 .cartao-mini strong{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;margin:2px 0}.cartao-mini small{font-size:12px;color:var(--muted)}
 .cartao-mini>div+div{padding-top:14px;border-top:1px solid var(--borda)}

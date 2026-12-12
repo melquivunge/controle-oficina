@@ -82,6 +82,13 @@ class Pendencias
                 'Cobrança de '.Dinheiro::formatar((int) $c->valor_centavos).' não foi gerada: '.($c->erro ?: 'erro não informado').'.'));
         }
 
+        // Some sozinha quando outro boleto da mesma OS é pedido, ou após 15 dias.
+        foreach ($escopo(\App\Models\Boleto::query())->where('status', 'falha')->where('updated_at', '>', now()->subDays(15))
+            ->whereNotExists(fn ($s) => $s->from('boletos as novo')->whereColumn('novo.ordem_id', 'boletos.ordem_id')->whereColumn('novo.id', '>', 'boletos.id'))->orderByDesc('updated_at')->limit(self::LIMITE_POR_TIPO)->get() as $b) {
+            $itens->push($this->item('boleto_falha', $b, 'atencao', 'Boleto não emitido', $b->updated_at,
+                'Boleto de '.Dinheiro::formatar((int) $b->valor_centavos).' não foi registrado: '.($b->erro ?: 'erro não informado').'. Corrija e emita de novo na OS.', resolvivel: false));
+        }
+
         // Sai da lista sozinha quando a mesma mensagem (OS + tipo) foi enviada depois, pelo reenvio ou por um envio novo.
         foreach ($escopo(MessageDelivery::query())->where('status', 'falhou')->where($semResolucao('mensagem_falhou', 'message_deliveries'))
             ->whereNotExists(fn ($s) => $s->from('message_deliveries as ok')->where('ok.status', 'enviado')->whereColumn('ok.ordem_id', 'message_deliveries.ordem_id')

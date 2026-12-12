@@ -87,7 +87,10 @@ class Ordens
     public function cancelar(Ordem $ordem, string $motivo, User $ator): void
     {
         $this->autorizar($ator, 'cancelar', $ordem);
-        $this->transicionar($ordem, StatusOrdem::Cancelado, $ator, $motivo, fn (Ordem $o) => $o->cancelamento_motivo = $motivo);
+        $this->transicionar($ordem, StatusOrdem::Cancelado, $ator, $motivo, function (Ordem $o) use ($motivo, $ator) {
+            $o->cancelamento_motivo = $motivo;
+            app(Boletos::class)->cancelarDaOrdem($o->id, 'ordem cancelada', $ator);
+        });
     }
 
     private function autorizar(User $ator, string $acao, Ordem $ordem): void

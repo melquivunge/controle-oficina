@@ -379,11 +379,12 @@ class Financeiro
                 'dinheiro_contado_centavos' => $dinheiroContado,
                 'cartao_sistema_centavos' => (int) $doDia->where('meio', 'cartao_externo')->where('status', 'registrado')->sum('valor_centavos'),
                 'pix_confirmado_centavos' => (int) $doDia->where('meio', 'pix')->where('status', 'confirmado')->sum('valor_centavos'),
+                'boleto_confirmado_centavos' => (int) $doDia->where('meio', 'boleto')->where('status', 'confirmado')->sum('valor_centavos'),
             ]);
             Pagamento::whereIn('id', $doDia->where('status', 'registrado')->pluck('id'))->whereNull('fechamento_id')
                 ->update(['fechamento_id' => $f->id, 'revisado_em' => now(), 'revisado_por' => $ator->id]);
             $diferenca = $dinheiroContado - $f->dinheiro_sistema_centavos;
-            Auditoria::registrar('caixa_fechado', $f, depois: $f->only('data', 'dinheiro_sistema_centavos', 'dinheiro_contado_centavos', 'cartao_sistema_centavos', 'pix_confirmado_centavos') + ['diferenca_centavos' => $diferenca],
+            Auditoria::registrar('caixa_fechado', $f, depois: $f->only('data', 'dinheiro_sistema_centavos', 'dinheiro_contado_centavos', 'cartao_sistema_centavos', 'pix_confirmado_centavos', 'boleto_confirmado_centavos') + ['diferenca_centavos' => $diferenca],
                 motivo: $observacao, unidadeId: $unidadeId, ator: $ator);
 
             return $f;
@@ -436,6 +437,7 @@ class Financeiro
         foreach (Cobranca::where('orcamento_id', $orcamentoId)->whereIn('status', ['criando', 'pendente', 'falha'])->get() as $c) {
             $this->cancelarCobranca($c, 'versão do orçamento substituída');
         }
+        app(Boletos::class)->cancelarDaOrdem((int) Orcamento::whereKey($orcamentoId)->value('ordem_id'), 'versão do orçamento substituída');
     }
 
     public function expirarVencidas(): int
