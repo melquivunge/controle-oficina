@@ -68,6 +68,12 @@ class Ordem extends Model
     }
 
     /** Entrada sem veículo/placa (só o jogo de rodas ou a peça): identificada por item_descricao. */
+    /** Chassi que vai na nota e no boleto: o da OS sem placa ou o do veículo. */
+    public function chassiNota(): ?string
+    {
+        return $this->chassi ?: ($this->veiculo?->chassi ?: null);
+    }
+
     public function semVeiculo(): bool
     {
         return $this->veiculo_id === null;

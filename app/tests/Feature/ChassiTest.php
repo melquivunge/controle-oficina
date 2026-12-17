@@ -37,8 +37,9 @@ class ChassiTest extends TestCase
         $this->assertLessThan(strpos($html, 'id="placa"'), strpos($html, 'Sem placa'));
         $t->set('telefone', '61991234567')->set('nome', 'Saga Korea')->set('motivo', 'Venda')->call('salvar')
             ->assertHasErrors(['placa' => 'required'])->assertSee('Sem placa? Marque');
-        $t->set('sem_veiculo', true)->set('item_descricao', 'Rodas do chassi VP918595')->call('salvar')->assertHasNoErrors();
-        $this->assertSame('Rodas do chassi VP918595', Ordem::latest('id')->value('item_descricao'));
+        $t->set('sem_veiculo', true)->assertSee('sai na nota e no boleto')->set('item_descricao', 'Reforma geral')->set('chassi', 'vp918595')->call('salvar')->assertHasNoErrors();
+        $o = Ordem::latest('id')->first();
+        $this->assertSame(['Reforma geral', 'VP918595', 'VP918595', null], [$o->item_descricao, $o->chassi, $o->chassiNota(), $o->veiculo_id]);
     }
 
     public function test_nova_entrada_grava_chassi_valida_formato_e_nao_duplica(): void

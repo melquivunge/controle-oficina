@@ -225,7 +225,7 @@ class Fiscal
         return [
             'tipo' => $doc->tipo, 'fiscal' => $fiscal, 'serie' => $doc->serie, 'numero_dps' => $doc->numero_dps, 'criado_em' => $doc->created_at,
             'valor_centavos' => $doc->valor_centavos, 'ordem' => $avulsa ? $ordem->referencia() : $ordem->numero,
-            'referencia' => $avulsa ? 'Nota avulsa '.$ordem->referencia() : 'OS '.$ordem->numero,
+            'referencia' => $avulsa ? 'Nota avulsa '.$ordem->referencia() : 'OS '.$ordem->numero.(($c = $ordem->chassiNota()) ? ' - Chassi '.$c : ''),
             'nfe' => $avulsa ? self::parametrosAvulsa($ordem, $fiscal) : null,
             'observacao' => $doc->observacao, 'unidade' => $ordem->unidade->nome, 'cliente' => $ordem->cliente->nome,
             'cliente_documento' => $ordem->cliente->documento, 'cliente_ie' => $ordem->cliente->inscricao_estadual,

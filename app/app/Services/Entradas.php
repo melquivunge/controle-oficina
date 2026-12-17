@@ -58,6 +58,9 @@ class Entradas
                 ]);
                 $ordem->unidade_id = $unidade->id;
                 $ordem->sequencia = $sequencia;
+                if ($semVeiculo && ($dados['chassi'] ?? '') !== '') {
+                    $ordem->chassi = \App\Support\Normaliza::chassi($dados['chassi']); // sem placa: o chassi fica na OS
+                }
                 $ordem->numero = sprintf('%s-%05d', $unidade->codigo, $sequencia);
                 $ordem->cliente_id = $cliente->id;
                 $ordem->veiculo_id = $veiculo?->id;

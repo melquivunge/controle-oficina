@@ -37,6 +37,7 @@
             @if ($sem_veiculo)
                 <div class="fields">
                     @include('livewire.partials.campo', ['nome' => 'item_descricao', 'rotulo' => 'O que é (item ou veículo)', 'classe' => 'full', 'atributos' => ['placeholder' => 'Ex.: Jogo de rodas aro 17 — 4 unidades, ou: Rodas do chassi VP918595', 'maxlength' => 200, 'autocomplete' => 'off']])
+                    @include('livewire.partials.campo', ['nome' => 'chassi', 'rotulo' => 'Chassi (opcional; sai na nota e no boleto)', 'atributos' => ['autocomplete' => 'off', 'maxlength' => 20, 'style' => 'text-transform:uppercase']])
                 </div>
             @endif
             <div class="fields">

@@ -216,7 +216,7 @@ class NfseNacional
 
         $obs = self::texto((string) ($d['observacao'] ?? ''), 500);
 
-        return 'OS '.$d['ordem'].' - '.implode('; ', $linhas ?: ['Serviços de manutenção de veículo']).($obs !== '' ? '. Obs.: '.$obs : '');
+        return ($d['referencia'] ?? 'OS '.$d['ordem']).' - '.implode('; ', $linhas ?: ['Serviços de manutenção de veículo']).($obs !== '' ? '. Obs.: '.$obs : '');
     }
 
     /** Texto aceito pela Sefin: sem quebras nem caracteres de controle, tamanho limitado. */

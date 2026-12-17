@@ -274,8 +274,10 @@ class BoletoTest extends TestCase
                 default => Http::response($this->detalhe($situacao, $situacao === 'RECEBIDO' ? ['valorTotalRecebido' => '1000.00', 'origemRecebimento' => 'PIX'] : [])),
             };
         });
+        $this->ordem->forceFill(['chassi' => 'VP918595'])->save(); // OS sem placa da concessionária: chassi no boleto (17/12/2026)
         $this->emitir()->assertSessionHasNoErrors();
         $b = Boleto::sole();
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && ($r['mensagem']['linha2'] ?? null) === 'Chassi VP918595');
         $this->assertSame(['aberto', 'uuid-1', '07790001', '000201'], [$b->status, $b->codigo_solicitacao, $b->linha_digitavel, $b->copia_e_cola]);
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/cobranca/v3/cobrancas') && $r->hasHeader('Authorization', 'Bearer tok')
             && $r['seuNumero'] === $b->seu_numero && $r['valorNominal'] == 1000 && $r['dataVencimento'] === $this->venc && $r['multa'] == ['codigo' => 'PERCENTUAL', 'taxa' => 2]

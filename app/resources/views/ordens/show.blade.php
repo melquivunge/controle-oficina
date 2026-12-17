@@ -80,6 +80,7 @@
                         </dd>
                         @else
                         <dt>Item</dt><dd><span class="item-avulso">Sem veículo</span> {{ $ordem->item_descricao }}</dd>
+                        @if ($ordem->chassi)<dt>Chassi</dt><dd>{{ $ordem->chassi }}</dd>@endif
                         @endif
                         <dt>Cliente</dt><dd>@can('registrar_entrada')<a href="{{ route('clientes.show', $ordem->cliente) }}">{{ $ordem->cliente->nome }}</a>@else{{ $ordem->cliente->nome }}@endcan @if ($verContato)· {{ $ordem->cliente->telefoneFormatado() }}@endif</dd>
                         @if ($verContato)<dt>CPF/CNPJ</dt><dd>@if ($ordem->cliente->documentoFormatado()){{ $ordem->cliente->documentoFormatado() }}@else<span class="field-error">Não cadastrado: necessário para a nota fiscal.</span> @can('registrar_entrada')<a href="{{ route('clientes.show', $ordem->cliente) }}">Cadastrar na ficha do cliente</a>@endcan @endif</dd>@endif

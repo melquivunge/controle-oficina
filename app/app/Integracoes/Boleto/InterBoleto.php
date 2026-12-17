@@ -36,7 +36,7 @@ class InterBoleto implements ProvedorBoleto
             'pagador' => $boleto->pagador,
             'multa' => ['codigo' => 'PERCENTUAL', 'taxa' => (float) $boleto->multa_percentual],
             'mora' => ['codigo' => 'TAXAMENSAL', 'taxa' => (float) $boleto->juros_mensal_percentual],
-            'mensagem' => ['linha1' => 'Ordem de servico '.$boleto->ordem->numero],
+            'mensagem' => array_filter(['linha1' => 'Ordem de servico '.$boleto->ordem->numero, 'linha2' => ($c = $boleto->ordem->chassiNota()) ? 'Chassi '.$c : null]),
         ]);
 
         return (string) ($r->json('codigoSolicitacao') ?: throw new RuntimeException('Inter respondeu sem o código da cobrança.'));

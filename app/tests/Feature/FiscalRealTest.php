@@ -169,6 +169,7 @@ class FiscalRealTest extends TestCase
         $this->guardarCertificado();
         $this->sefinAutoriza();
         $o = $this->aprovada();
+        $o->forceFill(['chassi' => 'VP918595'])->save(); // chassi da OS sem placa vai na descrição (17/12/2026)
         app(Fiscal::class)->solicitar($o, $this->usuario(Papel::Recepcao, $this->unidade), observacao: "Garantia de 90 dias\x07"); // fila síncrona nos testes
 
         $d = FiscalDocument::where('ordem_id', $o->id)->sole();
@@ -188,7 +189,7 @@ class FiscalRealTest extends TestCase
         $this->assertSame(45, strlen($id));
         $this->assertStringContainsString('Id="'.$id.'"', $dps);
         foreach (['<tpAmb>2</tpAmb>', '<serie>3</serie>', '<nDPS>1</nDPS>', '<CPF>52998224725</CPF>', '<xNome>Mariana Costa</xNome>', '<opSimpNac>3</opSimpNac>',
-            '<cTribNac>140101</cTribNac>', '<vServ>350.00</vServ>', '<vTotTribMun>7.00</vTotTribMun>', '<xDescServ>OS '.$o->numero.' - 1 x Alinhamento. Obs.: Garantia de 90 dias</xDescServ>'] as $t) {
+            '<cTribNac>140101</cTribNac>', '<vServ>350.00</vServ>', '<vTotTribMun>7.00</vTotTribMun>', '<xDescServ>OS '.$o->numero.' - Chassi VP918595 - 1 x Alinhamento. Obs.: Garantia de 90 dias</xDescServ>'] as $t) {
             $this->assertStringContainsString($t, $dps);
         }
 

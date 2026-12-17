@@ -146,7 +146,7 @@ class NovaEntrada extends Component
             'marca' => ['exclude_if:sem_veiculo,true', 'nullable', 'string', 'max:40'],
             'ano' => ['exclude_if:sem_veiculo,true', 'nullable', 'integer', 'min:1950', 'max:'.(now()->year + 1)],
             'cor' => ['exclude_if:sem_veiculo,true', 'nullable', 'string', 'max:30'],
-            'chassi' => ['exclude_if:sem_veiculo,true', 'nullable', 'regex:'.Normaliza::REGEX_CHASSI, Rule::unique('veiculos', 'chassi')->where(fn ($q) => $q->where('placa', '<>', $this->placa))],
+            'chassi' => array_merge(['nullable', 'regex:'.Normaliza::REGEX_CHASSI], $this->sem_veiculo ? [] : [Rule::unique('veiculos', 'chassi')->where(fn ($q) => $q->where('placa', '<>', $this->placa))]),
             'quilometragem' => ['nullable', 'integer', 'min:0', 'max:2000000'],
             'observacoes' => ['nullable', 'string', 'max:2000'],
             'fotos' => ['array', 'max:5'],
