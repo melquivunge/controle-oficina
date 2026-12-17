@@ -72,7 +72,7 @@
                             @can('atribuir', $ordem)
                                 <details class="chassi-editar" @if ($errors->has('chassi')) open @endif><summary>{{ $ordem->veiculo->chassi ? 'Alterar chassi' : 'Adicionar chassi' }}</summary>
                                     <form method="POST" action="{{ route('ordens.chassi', $ordem) }}" class="inline-form">@csrf @method('PUT')
-                                        @include('partials.campo', ['nome' => 'chassi', 'rotulo' => 'Chassi (17 caracteres)', 'id' => 'os-chassi', 'valorAtual' => $ordem->veiculo->chassi, 'atributos' => ['autocomplete' => 'off', 'maxlength' => 20, 'style' => 'text-transform:uppercase']])
+                                        @include('partials.campo', ['nome' => 'chassi', 'rotulo' => 'Chassi (completo ou o final)', 'id' => 'os-chassi', 'valorAtual' => $ordem->veiculo->chassi, 'atributos' => ['autocomplete' => 'off', 'maxlength' => 20, 'style' => 'text-transform:uppercase']])
                                         <button class="button" type="submit">Salvar chassi</button>
                                     </form>
                                 </details>

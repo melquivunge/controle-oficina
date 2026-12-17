@@ -6,8 +6,8 @@ class Normaliza
 {
     public const REGEX_PLACA = '/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/'; // antiga (ABC1234) e Mercosul (ABC1D23)
 
-    /** Chassi (VIN) de 17 caracteres; nunca usa I, O ou Q. */
-    public const REGEX_CHASSI = '/^[A-HJ-NPR-Z0-9]{17}$/';
+    /** Chassi (VIN) completo de 17 ou só o final (6 a 16, como as concessionárias usam); nunca usa I, O ou Q. */
+    public const REGEX_CHASSI = '/^[A-HJ-NPR-Z0-9]{6,17}$/';
 
     public static function chassi(?string $valor): string
     {

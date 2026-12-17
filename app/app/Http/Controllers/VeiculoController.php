@@ -38,7 +38,7 @@ class VeiculoController extends Controller
         $veiculo = $ordem->veiculo;
         $request->merge(['chassi' => Normaliza::chassi($request->input('chassi'))]);
         $chassi = $request->validate(['chassi' => ['nullable', 'regex:'.Normaliza::REGEX_CHASSI, \Illuminate\Validation\Rule::unique('veiculos', 'chassi')->ignore($veiculo->id)]],
-            ['chassi.regex' => 'Chassi deve ter 17 letras e números (sem I, O ou Q).', 'chassi.unique' => 'Este chassi já está cadastrado em outro veículo.'])['chassi'] ?: null;
+            ['chassi.regex' => 'Chassi: os 17 caracteres ou só o final (mínimo 6), sem I, O ou Q.', 'chassi.unique' => 'Este chassi já está cadastrado em outro veículo.'])['chassi'] ?: null;
         if ($chassi !== $veiculo->chassi) {
             $antes = ['chassi' => $veiculo->chassi];
             $veiculo->update(['chassi' => $chassi]);

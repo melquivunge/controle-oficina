@@ -82,7 +82,7 @@ class ClienteController extends Controller
         ] + ($comEndereco ? Endereco::regras() : []), [
             'telefone.regex' => 'Informe o telefone com DDD (10 ou 11 dígitos).', 'documento.regex' => 'CPF (11 dígitos) ou CNPJ (14 dígitos).',
             'placa.regex' => 'Placa inválida (ex.: ABC1D23).', 'placa.unique' => 'Esta placa já está cadastrada. Busque pela placa em Clientes.',
-            'chassi.regex' => 'Chassi deve ter 17 letras e números (sem I, O ou Q).', 'chassi.unique' => 'Este chassi já está cadastrado em outro veículo.',
+            'chassi.regex' => 'Chassi: os 17 caracteres ou só o final (mínimo 6), sem I, O ou Q.', 'chassi.unique' => 'Este chassi já está cadastrado em outro veículo.',
         ] + Endereco::MENSAGENS, Endereco::atributos());
         $mesmoTelefone = Cliente::ativos()->where('telefone', $dados['telefone'])->first();
         if ($mesmoTelefone && ! $request->boolean('confirmar_telefone')) {

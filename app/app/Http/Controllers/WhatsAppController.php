@@ -209,7 +209,7 @@ class WhatsAppController extends Controller
             'marca' => ['nullable', 'string', 'max:40'], 'modelo' => ['nullable', 'string', 'max:80'],
             'ano' => ['nullable', 'integer', 'min:1950', 'max:'.(now()->year + 1)], 'cor' => ['nullable', 'string', 'max:30'],
             'chassi' => ['nullable', 'regex:'.Normaliza::REGEX_CHASSI, Rule::unique('veiculos', 'chassi')],
-        ], ['chassi.regex' => 'Chassi deve ter 17 letras e números (sem I, O ou Q).', 'chassi.unique' => 'Este chassi já está cadastrado em outro veículo.', 'documento.regex' => 'CPF (11 dígitos) ou CNPJ (14 dígitos).', 'placa.regex' => 'Placa inválida (ex.: ABC1D23).',
+        ], ['chassi.regex' => 'Chassi: os 17 caracteres ou só o final (mínimo 6), sem I, O ou Q.', 'chassi.unique' => 'Este chassi já está cadastrado em outro veículo.', 'documento.regex' => 'CPF (11 dígitos) ou CNPJ (14 dígitos).', 'placa.regex' => 'Placa inválida (ex.: ABC1D23).',
             'placa.unique' => 'Esta placa já está cadastrada. Use "Vincular cliente" e busque pela placa.'],
             ['nome' => 'nome do cliente', 'email' => 'e-mail', 'observacoes' => 'observações', 'documento' => 'CPF ou CNPJ']);
         $cliente = $this->atendimento->cadastrarCliente($conversa, $user, $dados);

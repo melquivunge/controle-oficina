@@ -35,6 +35,8 @@ class ChassiTest extends TestCase
         $rec = $this->usuario(Papel::Recepcao, $u);
 
         $this->entrada($rec, 'ABC1D23', 'curto')->assertHasErrors(['chassi' => 'regex']);
+        $this->entrada($rec, 'DEF4G56', 'VP918595')->assertHasNoErrors(); // concessionária: só o final do chassi (17/12/2026)
+        $this->assertSame('VP918595', Veiculo::where('placa', 'DEF4G56')->value('chassi'));
         $this->entrada($rec, 'ABC1D23', '9BWZZZ377VT00425I')->assertHasErrors(['chassi' => 'regex']); // I não existe em chassi
         $this->entrada($rec, 'ABC1D23', ' 9bw zzz377vt004251 ')->assertHasNoErrors();
         $this->assertSame(self::VIN, Veiculo::where('placa', 'ABC1D23')->value('chassi'));

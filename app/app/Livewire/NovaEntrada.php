@@ -180,7 +180,7 @@ class NovaEntrada extends Component
             'telefone.regex' => 'Informe o telefone com DDD (10 ou 11 dígitos).',
             'documento.regex' => 'CPF (11 dígitos) ou CNPJ (14 dígitos).',
             'placa.regex' => 'Placa inválida. Use o formato ABC1234 ou ABC1D23.',
-            'chassi.regex' => 'Chassi deve ter 17 letras e números (sem I, O ou Q).',
+            'chassi.regex' => 'Chassi: os 17 caracteres ou só o final (mínimo 6), sem I, O ou Q.',
             'chassi.unique' => 'Este chassi já está cadastrado em outro veículo.',
             'unidade_id.in' => 'Escolha uma unidade ativa à qual você tem acesso.',
             'endereco.cep.regex' => 'Informe o CEP com 8 dígitos.',
