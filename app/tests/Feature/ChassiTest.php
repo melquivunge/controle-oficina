@@ -29,6 +29,18 @@ class ChassiTest extends TestCase
             ->call('salvar');
     }
 
+    public function test_sem_placa_aparece_antes_da_placa_e_venda_sem_carro_abre_os(): void
+    {
+        $rec = $this->usuario(Papel::Recepcao, Unidade::factory()->create());
+        $t = Livewire::actingAs($rec)->test(NovaEntrada::class);
+        $html = $t->html();
+        $this->assertLessThan(strpos($html, 'id="placa"'), strpos($html, 'Sem placa'));
+        $t->set('telefone', '61991234567')->set('nome', 'Saga Korea')->set('motivo', 'Venda')->call('salvar')
+            ->assertHasErrors(['placa' => 'required'])->assertSee('Sem placa? Marque');
+        $t->set('sem_veiculo', true)->set('item_descricao', 'Rodas do chassi VP918595')->call('salvar')->assertHasNoErrors();
+        $this->assertSame('Rodas do chassi VP918595', Ordem::latest('id')->value('item_descricao'));
+    }
+
     public function test_nova_entrada_grava_chassi_valida_formato_e_nao_duplica(): void
     {
         $u = Unidade::factory()->create();

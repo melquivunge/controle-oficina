@@ -32,6 +32,13 @@
             @elseif (mb_strlen(trim($busca)) >= 3)
                 <p class="hint" role="status">Nenhum cliente encontrado. Preencha os dados abaixo para cadastrar.</p>
             @endif
+            {{-- Acima da placa (17/12/2026): venda de produto ou carro sem placa não deve esbarrar na placa obrigatória. --}}
+            <label class="check-linha sem-veiculo-opcao"><input type="checkbox" wire:model.live="sem_veiculo"> Sem placa — venda de produto/peças ou carro sem placa (ex.: concessionária)</label>
+            @if ($sem_veiculo)
+                <div class="fields">
+                    @include('livewire.partials.campo', ['nome' => 'item_descricao', 'rotulo' => 'O que é (item ou veículo)', 'classe' => 'full', 'atributos' => ['placeholder' => 'Ex.: Jogo de rodas aro 17 — 4 unidades, ou: Rodas do chassi VP918595', 'maxlength' => 200, 'autocomplete' => 'off']])
+                </div>
+            @endif
             <div class="fields">
                 @if ($unidades->count() > 1)
                     @include('livewire.partials.campo', ['nome' => 'unidade_id', 'rotulo' => 'Unidade', 'tipo' => 'select', 'opcoes' => ['' => 'Escolha a unidade'] + $unidades->pluck('nome', 'id')->all()])
@@ -73,12 +80,6 @@
                     @include('livewire.partials.campo', ['nome' => 'chassi', 'rotulo' => 'Chassi (opcional)', 'atributos' => ['autocomplete' => 'off', 'maxlength' => 20, 'style' => 'text-transform:uppercase']])
                 @endunless
             </div>
-            <label class="check-linha sem-veiculo-opcao"><input type="checkbox" wire:model.live="sem_veiculo"> Sem veículo (peças avulsas) — o cliente trouxe só o item, sem placa</label>
-            @if ($sem_veiculo)
-                <div class="fields">
-                    @include('livewire.partials.campo', ['nome' => 'item_descricao', 'rotulo' => 'Descrição do item', 'classe' => 'full', 'atributos' => ['placeholder' => 'Ex.: Jogo de rodas aro 17 — 4 unidades', 'maxlength' => 200, 'autocomplete' => 'off']])
-                </div>
-            @endif
             @can('ver_contato_cliente')
                 <details class="endereco-entrada" @if ($errors->has('endereco.*')) open @endif>
                     <summary>Endereço do cliente (opcional)</summary>

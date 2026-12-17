@@ -179,7 +179,7 @@ class NovaEntrada extends Component
         return [
             'telefone.regex' => 'Informe o telefone com DDD (10 ou 11 dígitos).',
             'documento.regex' => 'CPF (11 dígitos) ou CNPJ (14 dígitos).',
-            'placa.regex' => 'Placa inválida. Use o formato ABC1234 ou ABC1D23.',
+            'placa.regex' => 'Placa inválida. Use o formato ABC1234 ou ABC1D23.', 'placa.required' => 'Informe a placa. Sem placa? Marque "Sem placa" no início do formulário.',
             'chassi.regex' => 'Chassi: os 17 caracteres ou só o final (mínimo 6), sem I, O ou Q.',
             'chassi.unique' => 'Este chassi já está cadastrado em outro veículo.',
             'unidade_id.in' => 'Escolha uma unidade ativa à qual você tem acesso.',
