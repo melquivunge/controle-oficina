@@ -118,7 +118,7 @@ class WhatsAppController extends Controller
                 }
             });
         }
-        $conversas = $q->orderByRaw('aguardando_desde IS NULL, aguardando_desde ASC')->orderByDesc('ultima_mensagem_em')->paginate(30)->withQueryString();
+        $conversas = $q->orderByRaw('ultima_mensagem_em DESC NULLS LAST')->orderByDesc('id')->paginate(30)->withQueryString(); // mais recente primeiro (17/12/2026); "sem resposta" segue marcado na linha
         $numeros = WhatsappNumero::with('unidade')->orderBy('nome')->get()->filter(fn (WhatsappNumero $n) => $n->central()
             ? WhatsappConversa::fazTriagem($user) : (WhatsappConversa::atende($user) && $user->acessaUnidade($n->unidade_id)))->values();
 

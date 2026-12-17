@@ -437,6 +437,24 @@ class CentralWhatsAppTest extends TestCase
 
     // ---------------- Telas, privacidade, números, simulação ----------------
 
+    public function test_lista_mostra_a_mensagem_mais_recente_primeiro_mesmo_com_antigas_sem_resposta(): void
+    {
+        $this->recebe($this->num1, '61991110001', 'Antiga sem resposta');
+        $this->conversa($this->num1, '61991110001')->forceFill(['aguardando_desde' => now()->subDays(10), 'ultima_mensagem_em' => now()->subDays(10)])->save();
+        $this->recebe($this->num1, '61991110002', 'Mensagem de agora');
+        $html = $this->entrarComo($this->rec1)->get(route('whatsapp.index'))->assertOk()->getContent();
+        $this->assertLessThan(strpos($html, 'Antiga sem resposta'), strpos($html, 'Mensagem de agora'));
+    }
+
+    public function test_tela_de_integracoes_mostra_drope_fiscal_e_boleto_reais(): void
+    {
+        config(['oficina.integracoes' => 'real', 'oficina.fiscal.modo' => 'producao', 'oficina.boleto.provedor' => 'inter']);
+        $this->numero($this->u1, '61990000001', ['provedor' => 'drope', 'ativo' => true, 'credenciais' => ['token' => 't', 'signing_secret' => 's']]);
+        $this->entrarComo($this->dono)->get(route('integracoes.index'))->assertOk()
+            ->assertSee('Ligado pelo Drope')->assertSee('Ligado em produção')->assertSee('Banco Inter')
+            ->assertDontSee('nenhum provedor homologado');
+    }
+
     public function test_telas_central_e_conversa_com_filtros_e_telefone_mascarado(): void
     {
         $this->recebe($this->num1, '61991234567', 'Mensagem visível na lista');

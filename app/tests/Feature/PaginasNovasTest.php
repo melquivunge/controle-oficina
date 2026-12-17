@@ -202,7 +202,7 @@ class PaginasNovasTest extends TestCase
     {
         config(['oficina.pix.webhook_segredo' => 'segredo-super-secreto-123']);
         $this->entrarComo($this->dono)->get('/integracoes')->assertOk()
-            ->assertSee('Pix')->assertSee('Mensagens (WhatsApp/SMS)')->assertSee('Fiscal (NFS-e / NF-e)')->assertSee('Simulado')
+            ->assertSee('Pix')->assertSee('Mensagens (WhatsApp)')->assertSee('Fiscal (NFS-e / NF-e)')->assertSee('Simulado')
             ->assertSee('definido no servidor')->assertDontSee('segredo-super-secreto-123');
         config(['oficina.integracoes' => 'real']);
         $this->entrarComo($this->dono)->get('/integracoes')->assertOk()->assertSee('Real indisponível')->assertDontSee('SIMULADAS');
